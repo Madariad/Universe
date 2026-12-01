@@ -4,7 +4,10 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 
-const prisma = new PrismaClient();
+const { PG_RE, getRuntimeDbUrl } = require('../lib/dbUrl');
+
+const dbUrl = getRuntimeDbUrl();
+const prisma = new PrismaClient(PG_RE.test(dbUrl || '') ? { datasources: { db: { url: dbUrl } } } : undefined);
 const hash = (p) => bcrypt.hash(p.normalize('NFC'), 10);
 
 const KARATAL = { districtKk: 'Қаратал ауданы', districtRu: 'Каратальский район', districtCode: '11' };
@@ -161,6 +164,14 @@ const SHOWCASE = [
 ];
 
 async function main() {
+  if (process.argv.includes('--if-empty')) {
+    const existingUsers = await prisma.user.count();
+    if (existingUsers > 0) {
+      console.log(`ℹ️ В базе уже есть пользователи (${existingUsers}), пропускаем начальное заполнение.`);
+      return;
+    }
+  }
+
   console.log('⏳ Очистка базы…');
   await prisma.testResult.deleteMany();
   await prisma.question.deleteMany();

@@ -27,7 +27,7 @@ export async function POST(req) {
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.COOKIE_SECURE === 'true',
+    secure: process.env.COOKIE_SECURE === 'true' || process.env.VERCEL === '1',
     path: '/',
     maxAge: SESSION_MAX_AGE,
   });

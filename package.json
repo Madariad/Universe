@@ -5,10 +5,10 @@
   "description": "Портал взаимодействия «Университет ↔ Школы» — Центр карьеры Жетысуского университета им. И. Жансугурова",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/vercel-build.js",
     "start": "next start",
     "postinstall": "prisma generate",
-    "setup": "prisma migrate deploy && prisma db seed",
+    "setup": "prisma db push && prisma db seed",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
