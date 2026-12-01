@@ -1,0 +1,116 @@
+// Схема БД портала «Университет ↔ Школы»
+// SQLite не поддерживает enum, поэтому перечисления хранятся строками
+// (допустимые значения указаны в комментариях и проверяются в API).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Учётная запись. Роль определяется автоматически по логину при входе.
+model User {
+  id           Int      @id @default(autoincrement())
+  login        String   @unique
+  passwordHash String
+  role         String // "admin" | "school"
+  schoolId     Int?     @unique
+  school       School?  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+}
+
+/// Школа Жетысуской области. login = "19" + districtCode(2) + schoolNumber(2)
+model School {
+  id           Int          @id @default(autoincrement())
+  nameKk       String
+  nameRu       String
+  districtKk   String
+  districtRu   String
+  districtCode String // 2 цифры
+  schoolNumber String // 2 цифры
+  login        String       @unique
+  createdAt    DateTime     @default(now())
+  user         User?
+  questions    Question[]
+  results      TestResult[]
+}
+
+/// Обращение школы в Центр карьеры
+model Question {
+  id         Int       @id @default(autoincrement())
+  schoolId   Int
+  school     School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  authorName String // имя и класс ученика / учителя
+  topic      String // "major" | "admission" | "math" | "excursion"
+  text       String
+  status     String    @default("new") // "new" | "answered"
+  answer     String?
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([schoolId])
+  @@index([status])
+}
+
+/// Мероприятие университета
+model Event {
+  id            Int      @id @default(autoincrement())
+  titleKk       String
+  titleRu       String
+  descriptionKk String
+  descriptionRu String
+  startsAt      DateTime
+  format        String // "offline" | "online"
+  location      String // адрес или ссылка
+  createdAt     DateTime @default(now())
+}
+
+/// Результат профориентационной анкеты
+model TestResult {
+  id          Int      @id @default(autoincrement())
+  schoolId    Int
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentName String
+  grade       Int // 10 | 11
+  tech        Int // %
+  science     Int // %
+  humanities  Int // %
+  leading     String // "tech" | "science" | "humanities"
+  answers     String // JSON: индексы выбранных вариантов
+  createdAt   DateTime @default(now())
+
+  @@index([schoolId])
+  @@index([leading])
+}
+
+/// Образовательная программа вуза
+model Program {
+  id            Int      @id @default(autoincrement())
+  nameKk        String
+  nameRu        String
+  profile       String // "tech" | "science" | "humanities"
+  subjectsKk    String // профильные предметы ЕНТ
+  subjectsRu    String
+  descriptionKk String
+  descriptionRu String
+  careersKk     String // должности выпускников (через запятую)
+  careersRu     String
+  employersKk   String // компании-партнёры региона (через запятую)
+  employersRu   String
+  createdAt     DateTime @default(now())
+}
+
+/// Виртуальная экскурсия и студенческие проекты
+model Showcase {
+  id            Int      @id @default(autoincrement())
+  kind          String // "tour" | "project"
+  titleKk       String
+  titleRu       String
+  descriptionKk String
+  descriptionRu String
+  url           String   @default("") // YouTube / 3D-тур / страница проекта
+  createdAt     DateTime @default(now())
+}
